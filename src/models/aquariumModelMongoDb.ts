@@ -42,8 +42,19 @@ async function initialize(): Promise<void> {
     client = new MongoClient(url); // store connected client for use while the app is running
     await client.connect();
     console.log("Connected to MongoDb");
-    const db: Db = client.db(dbName);
-    aquariumsCollection = db.collection("pokemons"); // convenient access to collection
+
+    const db = client.db(dbName);
+
+    // Check to see if the pokemons collection exists
+    let collectionCursor = db.listCollections({ name: "aquariums" });
+    let collectionArray = await collectionCursor.toArray();
+    if (collectionArray.length == 0) {
+      // collation specifying case-insensitive collection
+      const collation = { locale: "en", strength: 1 };
+      // No match was found, so create new collection
+      await db.createCollection("pokemons", { collation: collation });
+    }
+    aquariumsCollection = db.collection<Aquarium>("aquariums"); // convenient access to collection
   } catch (err) {
     if (err instanceof MongoError) {
       console.error("MongoDB connection failed:", err.message);
@@ -54,7 +65,7 @@ async function initialize(): Promise<void> {
 }
 
 /**
- * 
+ * adds an aquarium object to mongodb
  * @param tank_name name of the tank
  * @param fishes array of fish in the tank
  * @param decoration decoration object in the tank
