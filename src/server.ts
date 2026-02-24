@@ -12,6 +12,13 @@ createServer(async function (
 
   await initialized;
 
+  await model.addAquarium({
+    tankName: "TankA",
+    fish: "GoldFish",
+    decoration: "Chest",
+    tankSize: 30,
+  });
+
   response.end("Hello World <Vasken>");
 }).listen(port, () => {
   console.log(`Server running at http://localhost:${port}/`);

@@ -1,6 +1,7 @@
 import { MongoError, Db, MongoClient, Collection } from "mongodb";
-import type { Decimal128, Document, Double } from "mongodb";
+import type {Document} from "mongodb";
 import { isValid } from "./validateUtils.js";
+
 import { DatabaseError } from "./DatabaseError.js";
 import { InvalidInputError } from "./InvalidInputError.js";
 import _default from "validator";
@@ -70,19 +71,25 @@ async function initialize(): Promise<void> {
   }
 }
 
-
- /**
-  * adds aquarium to database
-  * @param inputAquarium aquarium object to be added
-  * @returns returns valid aquarium that was added
-  */
+/**
+ * adds aquarium to database
+ * @param inputAquarium aquarium object to be added
+ * @returns returns valid aquarium that was added
+ */
 async function addAquarium(inputAquarium: Aquarium): Promise<Aquarium> {
   if (!aquariumsCollection) throw new DatabaseError("Database does not exist");
   try {
     let result = null;
     let aquarium: Aquarium;
 
-    if (isValid(inputAquarium.tankName, inputAquarium.fish, inputAquarium.decoration, inputAquarium.tankSize)) {
+    if (
+      isValid(
+        inputAquarium.tankName,
+        inputAquarium.fish,
+        inputAquarium.decoration,
+        inputAquarium.tankSize,
+      )
+    ) {
       aquarium = {
         tankName: inputAquarium.tankName,
         fish: inputAquarium.fish,
@@ -177,7 +184,14 @@ async function updateAquarium(
     let aquarium: Aquarium;
 
     if (await ReadAquarium(oldAquarium.tankName)) {
-      if (isValid(newAquarium.tankName, newAquarium.fish, newAquarium.decoration, newAquarium.tankSize)) {
+      if (
+        isValid(
+          newAquarium.tankName,
+          newAquarium.fish,
+          newAquarium.decoration,
+          newAquarium.tankSize,
+        )
+      ) {
         aquariumsCollection.updateOne(
           { tankName: oldAquarium.tankName },
           newAquarium,
@@ -195,5 +209,38 @@ async function updateAquarium(
     }
   }
 }
+
+async function deleteAquarium(deletableAquarium: Aquarium){
+  if (!aquariumsCollection) throw new DatabaseError("Database does not exist");
+  try {
+    if (await ReadAquarium(deletableAquarium.tankName)) {
+      let result = await aquariumsCollection.deleteOne({
+        tankName: deletableAquarium.tankName,
+      });
+      if (result) {
+        console.log(`${result.deletedCount} item has been deleted`);
+        return deletableAquarium
+      }
+    } else {
+      throw new InvalidInputError("provided tank not in database");
+    }
+  } catch (err: unknown) {
+    if (err instanceof InvalidInputError) {
+      throw err;
+    } else if (err instanceof DatabaseError) {
+      throw err;
+    } else {
+      throw err;
+    }
+  }
+}
+
 export type { Aquarium };
-export { initialize, addAquarium, ReadAquarium, ReadAllAquariums,updateAquarium };
+export {
+  initialize,
+  addAquarium,
+  ReadAquarium,
+  ReadAllAquariums,
+  updateAquarium,
+  deleteAquarium
+};
