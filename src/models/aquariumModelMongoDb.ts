@@ -34,10 +34,10 @@ const dbName: string = "aquarium_db";
 //   water_changes: number;
 // }
 interface Aquarium {
-  tank_name: string;
+  tankName: string;
   fish: string;
   decoration: string;
-  tank_size: number;
+  tankSize: number;
 }
 /**
  * Connect up to the online MongoDb database with the name stored in dbName
@@ -82,12 +82,12 @@ async function addAquarium(inputAquarium: Aquarium): Promise<Aquarium> {
     let result = null;
     let aquarium: Aquarium;
 
-    if (isValid(inputAquarium.tank_name, inputAquarium.tank_name)) {
+    if (isValid(inputAquarium.tankName, inputAquarium.fish, inputAquarium.decoration, inputAquarium.tankSize)) {
       aquarium = {
-        tank_name: inputAquarium.tank_name,
+        tankName: inputAquarium.tankName,
         fish: inputAquarium.fish,
         decoration: inputAquarium.decoration,
-        tank_size: inputAquarium.tank_size,
+        tankSize: inputAquarium.tankSize,
       };
       result = await aquariumsCollection.insertOne(aquarium);
       console.log(`A document was inserted with the _id: ${result.insertedId}`);
@@ -117,7 +117,7 @@ async function ReadAquarium(name: string): Promise<Aquarium | null> {
   if (!aquariumsCollection) throw new DatabaseError("Database does not exist");
   try {
     if (_default.isAlpha(name)) {
-      let result = await aquariumsCollection.findOne({ tank_name: name });
+      let result = await aquariumsCollection.findOne({ tankName: name });
       if (result) {
         console.log(`A document was found with the _id: ${result._id}`);
       }
@@ -176,10 +176,10 @@ async function updateAquarium(
     let result = null;
     let aquarium: Aquarium;
 
-    if (await ReadAquarium(oldAquarium.tank_name)) {
-      if (isValid(newAquarium.tank_name, newAquarium.water_filter)) {
+    if (await ReadAquarium(oldAquarium.tankName)) {
+      if (isValid(newAquarium.tankName, newAquarium.fish, newAquarium.decoration, newAquarium.tankSize)) {
         aquariumsCollection.updateOne(
-          { tank_name: oldAquarium.tank_name },
+          { tankName: oldAquarium.tankName },
           newAquarium,
         );
       }
@@ -196,4 +196,4 @@ async function updateAquarium(
   }
 }
 export type { Aquarium };
-export { initialize, addAquarium, ReadAquarium, ReadAllAquariums };
+export { initialize, addAquarium, ReadAquarium, ReadAllAquariums,updateAquarium };
