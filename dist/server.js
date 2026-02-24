@@ -5,7 +5,7 @@ const port = 1339;
 createServer(async function (request, response) {
     response.writeHead(200, { "Content-Type": "text/plain" });
     await initialized;
-    model.addAquarium({
+    await model.addAquarium({
         tankName: "TankA",
         fish: "GoldFish",
         decoration: "Chest",
