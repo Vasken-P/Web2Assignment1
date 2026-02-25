@@ -37,7 +37,7 @@ async function handleAddAquarium(
       console.warn("invalid input " + err.message);
       return "\nNo Good, attributes given are invalid";
     } else {
-      console.error("unexpected error");
+      console.error("unexpected error while using addaquarium");
       return "\nNo Good, cannot add aquarium since unexpected error occurred";
     }
   }
@@ -60,8 +60,8 @@ async function handleReadAquarium(name: string): Promise<string> {
       console.warn("invalid input: " + err.message);
       return "\nNo Good, provided name is invalid";
     } else {
-      console.error("unexpected error");
-      return "\nNo Good, reading pokemon failed due to an unexpected error";
+      console.error("unexpected error while using readaquarium");
+      return "\nNo Good, reading aquarium failed due to an unexpected error";
     }
   }
 }
@@ -77,7 +77,7 @@ async function handleReadAllAquariums(
   try {
     let result = await model.ReadAllAquariums();
     result.forEach((item) => {
-      response.Write(item.tankName);
+      response.write(item.tankName);
     });
     return "\nsuccess, found list";
   } catch (err: unknown) {
@@ -88,8 +88,8 @@ async function handleReadAllAquariums(
       console.warn("invalid input: " + err.message);
       return "\nNo Good, provided name is invalid";
     } else {
-      console.error("unexpected error");
-      return "\nNo Good, reading pokemon failed due to an unexpected error";
+      console.error("unexpected error while using readallaquariums");
+      return "\nNo Good, reading aquarium failed due to an unexpected error";
     }
   }
 }
@@ -144,7 +144,7 @@ async function handleUpdatePokemon(
       console.warn("invalid input: " + err.message);
       return "\nNo Good, replacing the aquarium failed";
     } else {
-      console.error("unexpected error");
+      console.error("unexpected error while using updateaquarium");
       return "\nNo Good, replacing the aquarium failed due to an unexpected error";
     }
   }
@@ -179,7 +179,7 @@ async function handleDeleteAquarium(
       console.warn("invalid input" + err.message);
       return "\nNo Good, tank could not be deleted";
     } else {
-      console.error("unexpected error");
+      console.error("unexpected error while using deleteaquarium");
       return "\nNo Good, tank could not be deleted due to an unexpected error";
     }
   }
@@ -189,16 +189,18 @@ createServer(async function (
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  response.writeHead(200, { "Content-Type": "text/plain" });
-
   await initialized;
 
-  await model.addAquarium({
-    tankName: "TankA",
-    fish: "GoldFish",
-    decoration: "Chest",
-    tankSize: 30,
-  });
+  response.writeHead(200, { "Content-Type": "text/plain" });
+
+
+
+  // await model.addAquarium({
+  //   tankName: "TankA",
+  //   fish: "GoldFish",
+  //   decoration: "Chest",
+  //   tankSize: 30,
+  // });
 
   response.end("Hello World <Vasken>");
 }).listen(port, () => {

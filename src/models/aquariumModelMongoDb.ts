@@ -55,7 +55,7 @@ async function initialize(dbName: string, resetFlag: boolean): Promise<void> {
     let collectionCursor = db.listCollections({ name: "aquariums" });
     let collectionArray = await collectionCursor.toArray();
 
-     if (resetFlag && collectionArray.length > 0) {
+    if (resetFlag && collectionArray.length > 0) {
       await db.collection("aquariums").drop();
     }
 
@@ -134,9 +134,17 @@ async function ReadAquarium(name: string): Promise<Aquarium> {
     if (_default.isAlpha(name)) {
       let result = await aquariumsCollection.findOne({ tankName: name });
       if (result) {
-        console.log(`A document was found with the _id: ${result._id}`);
       }
-      return result;
+      if (!result) {
+        // handles the null case
+        throw new DatabaseError("Find result was null");
+      }
+
+      console.log(`A document was found with the _id: ${result._id}`);
+
+      // Destructure match to remove id before returning
+      const { _id, ...AquariumWithoutId } = result;
+      return AquariumWithoutId; // Typescript will infer this to be of type Pokemon
     } else {
       throw new InvalidInputError();
     }
@@ -147,7 +155,6 @@ async function ReadAquarium(name: string): Promise<Aquarium> {
     } else if (err instanceof DatabaseError) {
       console.log(err.message);
       throw new DatabaseError("Database error when using ReadAquarium");
-      throw err;
     } else {
       throw err;
     }
@@ -204,7 +211,7 @@ async function updateAquarium(
           newAquarium.tankSize,
         )
       ) {
-        aquariumsCollection.updateOne(
+        aquariumsCollection.replaceOne(
           { tankName: oldAquarium.tankName },
           newAquarium,
         );
@@ -213,12 +220,12 @@ async function updateAquarium(
     return newAquarium;
   } catch (err: unknown) {
     if (err instanceof InvalidInputError) {
-      console.log(err.message);
+      console.warn(err.message);
       throw new InvalidInputError(
         "provided input for the updateAquarium method is invalid",
       );
     } else if (err instanceof DatabaseError) {
-      console.log(err.message);
+      console.error(err.message);
       throw new DatabaseError("Database error when using ReadAquarium");
     } else {
       throw err;
@@ -264,17 +271,17 @@ async function close() {
     await client.close();
     console.log("MongoDb connection closed");
   } catch (err: unknown) {
-    if (err instanceof Error)
-      console.log(err.message)
-    else 
-      console.log("Unknown error during beforeEach in unit tests");
+    if (err instanceof Error) console.log(err.message);
+    else console.log("Unknown error during beforeEach in unit tests");
   }
 }
 
 /** Function used only for unit testing purposes */
-function getCollection() : Collection<Aquarium> {
+function getCollection(): Collection<Aquarium> {
   if (!aquariumsCollection) {
-    throw new DatabaseError("Collection is not defined.  Db should have been initialized properly before use.");
+    throw new DatabaseError(
+      "Collection is not defined.  Db should have been initialized properly before use.",
+    );
   }
   return aquariumsCollection;
 }
@@ -289,5 +296,5 @@ export {
   deleteAquarium,
   aquariumsCollection,
   close,
-  getCollection
+  getCollection,
 };
