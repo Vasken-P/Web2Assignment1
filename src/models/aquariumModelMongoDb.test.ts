@@ -3,6 +3,28 @@ import { DatabaseError } from "./DatabaseError.js";
 import { MongoError, Db, MongoClient, Collection } from "mongodb";
 import { jest } from "@jest/globals";
 jest.setTimeout(5000);
+import { MongoMemoryServer } from "mongodb-memory-server";
+let mongod : MongoMemoryServer;
+
+beforeAll(async () => {
+  // This will create a new instance of "MongoMemoryServer" and automatically start it
+  mongod = await MongoMemoryServer.create();
+  console.log("Mock Database started");
+});
+
+afterAll(async () => {  
+  await mongod.stop(); // Stop the MongoMemoryServer
+  console.log("Mock Database stopped");
+});
+
+beforeEach(async () => {
+  const url : string = mongod.getUri();
+  await initialized //add for mocking when imports solved with M. Talib
+});
+
+afterEach(async () => {
+  await model.close();
+});
 
 let initialized = model.initialize("aquarium_db_test", true);
 
@@ -19,9 +41,7 @@ const aquariumData: model.Aquarium[] = [
 const generateAquariumData = () =>
   aquariumData.splice(Math.floor(Math.random() * aquariumData.length), 1)[0];
 
-afterEach(async () => {
-  await model.close();
-});
+
 
 //test example - AddAquarium success
 test("Can add Aquarium to DB", async () => {
@@ -110,4 +130,47 @@ test("Can update db entry", async () => {
 
   expect(results.length).toBe(1);
   expect(results[0]! == secondaquarium).toBe(true);
+});
+
+//delete aquarium success
+test("Can delete db entry", async () => {
+  let newAquarium: model.Aquarium = generateAquariumData();
+  await model.addAquarium(newAquarium);
+
+  let cursor = await model.getCollection().find();
+  let results = await cursor.toArray();
+
+  expect(Array.isArray(results)).toBe(true);
+  expect(results.length).toBe(1);
+  expect(results[0]! == newAquarium).toBe(true);
+
+  await model.deleteAquarium(newAquarium);
+  cursor = await model.getCollection().find();
+  results = await cursor.toArray();
+
+  expect(results.length).toBe(0);
+});
+
+//deleteaquarium fail case - empty db
+test("Can not delete Aquarium from empty DB", async () => {
+  let newAquarium: model.Aquarium = generateAquariumData();
+
+  const cursor = await model.getCollection().find();
+  const results = await cursor.toArray();
+
+  expect(await model.deleteAquarium(newAquarium)).rejects.toThrow();
+});
+
+//deleteaquarium fail case - incorrect name
+test("Can not delete Aquarium from empty DB", async () => {
+  let newAquarium: model.Aquarium = generateAquariumData();
+  await model.addAquarium(newAquarium);
+
+  let secondaquarium: model.Aquarium = generateAquariumData();
+  const cursor = await model.getCollection().find();
+  const results = await cursor.toArray();
+
+  expect(results.length).toBe(1);
+  expect(await model.deleteAquarium(secondaquarium)).rejects.toThrow();
+  expect(results[0]! == newAquarium).toBe(true);
 });
