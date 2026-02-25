@@ -23,7 +23,7 @@ function isValid(tank_name: string, fish: string, decoration: string, tank_size:
     throw new InvalidInputError("Invalid Species")
   }
 
-  if(tank_size < 0){
+  if(tank_size < 5){
     throw new InvalidInputError("Invalid size, provided size must be positive")
   }
   else if(tank_size > 1000){

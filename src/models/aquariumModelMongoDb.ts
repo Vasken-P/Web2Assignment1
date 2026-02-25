@@ -1,15 +1,13 @@
 import { MongoError, Db, MongoClient, Collection } from "mongodb";
-import type {Document} from "mongodb";
+import type { Document } from "mongodb";
 import { isValid } from "./validateUtils.js";
 
 import { DatabaseError } from "./DatabaseError.js";
 import { InvalidInputError } from "./InvalidInputError.js";
 import _default from "validator";
-import type { promises } from "dns";
 
 let client: MongoClient;
 let aquariumsCollection: Collection<Aquarium> | undefined;
-const dbName: string = "aquarium_db";
 
 // interface complexAquarium {
 //   tank_name: string;
@@ -43,10 +41,11 @@ interface Aquarium {
 /**
  * Connect up to the online MongoDb database with the name stored in dbName
  */
-async function initialize(): Promise<void> {
+async function initialize(dbName: string, resetFlag: boolean): Promise<void> {
   try {
     const url = `${process.env.URL_PRE}${process.env.MONGODB_PWD}${process.env.URL_POST}`;
     client = new MongoClient(url); // store connected client for use while the app is running
+
     await client.connect();
     console.log("Connected to MongoDb");
 
@@ -55,6 +54,11 @@ async function initialize(): Promise<void> {
     // Check to see if the pokemons collection exists
     let collectionCursor = db.listCollections({ name: "aquariums" });
     let collectionArray = await collectionCursor.toArray();
+
+     if (resetFlag && collectionArray.length > 0) {
+      await db.collection("aquariums").drop();
+    }
+
     if (collectionArray.length == 0) {
       // collation specifying case-insensitive collection
       const collation = { locale: "en", strength: 1 };
@@ -74,6 +78,8 @@ async function initialize(): Promise<void> {
 /**
  * adds aquarium to database
  * @param inputAquarium aquarium object to be added
+ * @throws DatabaseError when the operation fails
+ * @throws InvalidInputError when the user inputs the worg aquarium
  * @returns returns valid aquarium that was added
  */
 async function addAquarium(inputAquarium: Aquarium): Promise<Aquarium> {
@@ -104,9 +110,11 @@ async function addAquarium(inputAquarium: Aquarium): Promise<Aquarium> {
     //log errors/warning
   } catch (err: unknown) {
     if (err instanceof InvalidInputError) {
-      throw err;
+      console.log(err.message);
+      throw new InvalidInputError("provided the wrong input for addAquariums");
     } else if (err instanceof DatabaseError) {
-      throw err;
+      console.log(err.message);
+      throw new DatabaseError("Database error when using addAquarium");
     } else {
       throw err;
     }
@@ -120,7 +128,7 @@ async function addAquarium(inputAquarium: Aquarium): Promise<Aquarium> {
  * @throws DatabaseError when db does not exist
  * @throws InvalidInputError when provided tank name is invalid
  */
-async function ReadAquarium(name: string): Promise<Aquarium | null> {
+async function ReadAquarium(name: string): Promise<Aquarium> {
   if (!aquariumsCollection) throw new DatabaseError("Database does not exist");
   try {
     if (_default.isAlpha(name)) {
@@ -130,12 +138,15 @@ async function ReadAquarium(name: string): Promise<Aquarium | null> {
       }
       return result;
     } else {
-      throw new InvalidInputError("aquarium Name is invalid");
+      throw new InvalidInputError();
     }
   } catch (err: unknown) {
     if (err instanceof InvalidInputError) {
-      throw err;
+      console.log(err.message);
+      throw new InvalidInputError("aquarium name provided was invalid");
     } else if (err instanceof DatabaseError) {
+      console.log(err.message);
+      throw new DatabaseError("Database error when using ReadAquarium");
       throw err;
     } else {
       throw err;
@@ -160,7 +171,8 @@ async function ReadAllAquariums(): Promise<Aquarium[]> {
     throw new DatabaseError("Aquariums Not Found!");
   } catch (err: unknown) {
     if (err instanceof DatabaseError) {
-      throw err;
+      console.log(err.message);
+      throw new DatabaseError("Database error when using ReadAllAquariums");
     } else {
       throw err;
     }
@@ -201,16 +213,26 @@ async function updateAquarium(
     return newAquarium;
   } catch (err: unknown) {
     if (err instanceof InvalidInputError) {
-      throw err;
+      console.log(err.message);
+      throw new InvalidInputError(
+        "provided input for the updateAquarium method is invalid",
+      );
     } else if (err instanceof DatabaseError) {
-      throw err;
+      console.log(err.message);
+      throw new DatabaseError("Database error when using ReadAquarium");
     } else {
       throw err;
     }
   }
 }
 
-async function deleteAquarium(deletableAquarium: Aquarium){
+/**
+ * deletes specified aquarium from database
+ * @param deletableAquarium aquarium to be deleted
+ * @returns the deleted aquarium
+ * @throws InvalidInputError when provided tank not in database
+ */
+async function deleteAquarium(deletableAquarium: Aquarium) {
   if (!aquariumsCollection) throw new DatabaseError("Database does not exist");
   try {
     if (await ReadAquarium(deletableAquarium.tankName)) {
@@ -219,20 +241,42 @@ async function deleteAquarium(deletableAquarium: Aquarium){
       });
       if (result) {
         console.log(`${result.deletedCount} item has been deleted`);
-        return deletableAquarium
+        return deletableAquarium;
       }
     } else {
       throw new InvalidInputError("provided tank not in database");
     }
   } catch (err: unknown) {
     if (err instanceof InvalidInputError) {
-      throw err;
+      console.log(err.message);
+      throw new InvalidInputError("invalid input aquarium for deleteAquarium");
     } else if (err instanceof DatabaseError) {
-      throw err;
+      console.log(err.message);
+      throw new DatabaseError("Database error when using deleteAquarium");
     } else {
       throw err;
     }
   }
+}
+
+async function close() {
+  try {
+    await client.close();
+    console.log("MongoDb connection closed");
+  } catch (err: unknown) {
+    if (err instanceof Error)
+      console.log(err.message)
+    else 
+      console.log("Unknown error during beforeEach in unit tests");
+  }
+}
+
+/** Function used only for unit testing purposes */
+function getCollection() : Collection<Aquarium> {
+  if (!aquariumsCollection) {
+    throw new DatabaseError("Collection is not defined.  Db should have been initialized properly before use.");
+  }
+  return aquariumsCollection;
 }
 
 export type { Aquarium };
@@ -242,5 +286,8 @@ export {
   ReadAquarium,
   ReadAllAquariums,
   updateAquarium,
-  deleteAquarium
+  deleteAquarium,
+  aquariumsCollection,
+  close,
+  getCollection
 };
